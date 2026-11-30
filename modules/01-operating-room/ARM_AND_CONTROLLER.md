@@ -51,8 +51,8 @@ simulator's optional gate. These are not verified
 raw Falcon device state or physical control neutrality. The gate does not
 arbitrate or identify command writers: competing writers or mixed arm and jaw
 sources can pass it. The Falcon controller requires an alive ARM status
-instance and exactly one matched telemetry writer. Instance lifecycle does
-not prove that only one writer publishes ARM status.
+instance; instance lifecycle does not prove that only one writer publishes
+ARM status or telemetry.
 A physical adapter must separately verify device connection, health, and
 neutral controls and must not keep publishing nonzero commands after input is
 lost. These tests cannot establish physical holding behavior, watchdog
@@ -257,6 +257,9 @@ release before another reference can be captured. Feedback freshness measures
 time since the application processed the latest telemetry, not its source or
 DDS reception timestamp. It uses a 0.01 m/s speed limit, 0.02 m/s² acceleration
 limit and 0.35 smoothing factor.
+The controller retries a pending Falcon packet within one control interval.
+If no fresh packet arrives, it sends neutral commands and requires a release
+before manual control can resume; scheduling can delay this response.
 Force feedback, manual rotation and manual jaw control are not implemented.
 The app checks for confirmed homing at startup; if needed, **HOME FALCON**
 starts a 30-second manual homing window. It remains not ready and publishes

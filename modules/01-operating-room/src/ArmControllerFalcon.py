@@ -34,6 +34,7 @@ from MedTechTypes import device_status_after_command, register_type
 TITLE = "Novint Falcon Controller"
 ARM_ID = "arm-1"
 CONTROL_PERIOD_SECONDS = 0.02
+INPUT_POLL_INTERVAL_SECONDS = 0.001
 INPUT_RETRY_SECONDS = 1.0
 FEEDBACK_STALE_SECONDS = 0.5
 MAX_LINEAR_SPEED = 0.05
@@ -235,6 +236,7 @@ class ArmControllerFalconApp:
         self.rates = self.zero_rates()
         self.active_inputs: dict[str, bool] = {"POSITION": False, "BUTTONS": False}
         self.last_input: tuple[tuple[float, float, float], int] | None = None
+        self.input_sample_valid = False
         self.last_arm_readiness = "NOT_READY"
         self.has_arm_status = False
         self._arm_status_handle = None
@@ -371,6 +373,7 @@ class ArmControllerFalconApp:
                 self.demo.controls(
                     self.status == Device.DeviceStatusKind.ON
                     and self.input_connected()
+                    and self.input_sample_valid
                     and not any(self.active_inputs.values())
                     and self.demo_ready()
                 ),
@@ -413,6 +416,7 @@ class ArmControllerFalconApp:
     def request_homing(self, _payload: dict) -> dict[str, bool]:
         started = self.status == Device.DeviceStatusKind.ON and self.input_device.start_homing()
         if started:
+            self.input_sample_valid = False
             self.stop_motion()
             self.control.reset("Homing Falcon")
         self.ui.log(
@@ -435,6 +439,7 @@ class ArmControllerFalconApp:
 
     def set_status(self, status: Device.DeviceStatusKind) -> None:
         if self.status != status:
+            self.input_sample_valid = False
             self.stop_motion()
             self.control.reset()
             self.status = status
@@ -490,6 +495,7 @@ class ArmControllerFalconApp:
         started = (
             self.status == Device.DeviceStatusKind.ON
             and self.input_connected()
+            and self.input_sample_valid
             and not any(self.active_inputs.values())
             and not self.demo.running
             and self.demo_ready()
@@ -514,8 +520,8 @@ class ArmControllerFalconApp:
     def demo_rates(self, manual_rates: dict, now: float) -> dict:
         rates, message = self.demo.select(
             manual_rates,
-            any(self.active_inputs.values()),
-            self.input_connected(),
+            any(self.active_inputs.values()) or not self.input_sample_valid,
+            self.input_connected() and self.input_sample_valid,
             self.demo_ready(),
             self.demo_position,
             self.demo_jaw,
@@ -525,10 +531,30 @@ class ArmControllerFalconApp:
             self.ui.log(message, "warn" if rates is None else "info")
         return self.zero_rates() if rates is None else rates
 
-    def read_controls(self) -> tuple[dict, dict[str, bool]]:
+    async def read_input(self) -> tuple[tuple[float, float, float], int] | None:
+        deadline = asyncio.get_running_loop().time() + CONTROL_PERIOD_SECONDS
         sample = self.input_device.read()
+        while (
+            sample is None
+            and self.input_device.opened
+            and self.input_device.homing_state == "READY"
+        ):
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(INPUT_POLL_INTERVAL_SECONDS, remaining))
+            if asyncio.get_running_loop().time() >= deadline:
+                break
+            sample = self.input_device.read()
+        return sample
+
+    def read_controls(
+        self, sample: tuple[tuple[float, float, float], int] | None
+    ) -> tuple[dict, dict[str, bool]]:
         rates = self.zero_rates()
+        self.input_sample_valid = sample is not None and self.status == Device.DeviceStatusKind.ON
         if sample is None or self.status != Device.DeviceStatusKind.ON:
+            self.last_input = None
             self.control.reset("Waiting for Falcon input or controller START")
             return rates, dict.fromkeys(self.active_inputs, False)
         position, buttons = sample
@@ -538,14 +564,9 @@ class ArmControllerFalconApp:
         pose = telemetry.get("tcp_pose")
         arm_position = None if pose is None else pose.get("position")
         arm_xyz = None if arm_position is None else tuple(arm_position[axis] for axis in "xyz")
-        telemetry_matched = self.arm_telemetry_reader.subscription_matched_status.current_count == 1
-        if not telemetry_matched:
-            self.last_telemetry = None
-            self.last_telemetry_time = None
         ready = (
             self.has_arm_status
             and self.last_arm_readiness == "READY"
-            and telemetry_matched
             and self.last_telemetry_time is not None
             and 0 <= now - self.last_telemetry_time <= FEEDBACK_STALE_SECONDS
         )
@@ -573,6 +594,7 @@ class ArmControllerFalconApp:
                 self.ui.log("Arm Controller paused by Orchestrator", "warn")
             elif command == Device.DeviceCommandKind.START:
                 if self.status == Device.DeviceStatusKind.ON:
+                    self.input_sample_valid = False
                     self.stop_motion()
                     self.control.reset()
                 self.set_status(status)
@@ -693,12 +715,17 @@ class ArmControllerFalconApp:
                 )
                 try:
                     while self.running:
-                        now = time.monotonic()
-                        if not self.input_device.opened and now >= self.next_input_attempt_at:
-                            self.next_input_attempt_at = now + INPUT_RETRY_SECONDS
+                        cycle_started = time.monotonic()
+                        if (
+                            not self.input_device.opened
+                            and cycle_started >= self.next_input_attempt_at
+                        ):
+                            self.next_input_attempt_at = cycle_started + INPUT_RETRY_SECONDS
                             if self.input_device.open():
                                 self.ui.log("Falcon detected; checking homing status", "ok")
-                        self.rates, self.active_inputs = self.read_controls()
+                        sample = await self.read_input()
+                        now = time.monotonic()
+                        self.rates, self.active_inputs = self.read_controls(sample)
                         self.rates = self.demo_rates(self.rates, now)
                         readiness = (
                             Device.DeviceReadinessKind.READY
@@ -712,7 +739,9 @@ class ArmControllerFalconApp:
                         if now >= next_ui_refresh:
                             self.ui.update(**self.view())
                             next_ui_refresh = now + 0.2
-                        await asyncio.sleep(CONTROL_PERIOD_SECONDS)
+                        await asyncio.sleep(
+                            max(0.0, cycle_started + CONTROL_PERIOD_SECONDS - time.monotonic())
+                        )
                 except Exception as error:
                     self.failed = True
                     log_failure(f"{self.app_label} input", error)

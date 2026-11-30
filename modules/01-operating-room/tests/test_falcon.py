@@ -228,6 +228,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 class FalconDeviceBridge:
+    def __init__(self):
+        self.poll_count = 0
     def getCount(self):
         return int(Path(os.environ["TEST_FALCON_STATE"]).read_text() != "absent")
     def open(self, index):
@@ -237,6 +239,9 @@ class FalconDeviceBridge:
     def setHomingMode(self, enabled):
         pass
     def runIOLoop(self, flags):
+        self.poll_count += 1
+        if os.environ.get("TEST_FALCON_INTERMITTENT") and self.poll_count % 2:
+            return False
         return Path(os.environ["TEST_FALCON_STATE"]).read_text() != "drop"
     def isHomed(self):
         return Path(os.environ["TEST_FALCON_STATE"]).read_text() != "unhomed"
@@ -664,6 +669,7 @@ def test_falcon_with_simulated_arm_over_local_only_dds(tmp_path):
     state, set_input = fake_falcon(tmp_path)
     env, apps = local_dds_env(tmp_path, {"ArmController": "falcon"})
     env["TEST_FALCON_STATE"] = str(state)
+    env["TEST_FALCON_INTERMITTENT"] = "1"
     env["FALCON_WORKSPACE_MAX"] = "0.5,0.25,0.6"
     env["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
     manager = ProcessManager(env, apps, cwd=MODULE_DIR)
@@ -685,6 +691,11 @@ def test_falcon_with_simulated_arm_over_local_only_dds(tmp_path):
             controller_url,
             lambda data: data.get("control_instruction", "").startswith("Translation active"),
         )
+        for _ in range(10):
+            data = ui_data(controller_url)
+            assert data["inputs"][1]["active"]
+            assert data["control_groups"][1]["controls"][0]["disabled"]
+            time.sleep(0.05)
         set_input("move")
         wait_for_ui_data(
             arm_url,
@@ -1035,6 +1046,7 @@ def test_controller_publishes_neutral_and_disarms_on_lost_input_or_pause(monkeyp
         ((0.0, 0.0, 0.0), 1),
         ((0.02, 0.0, 0.0), 1),
         None,
+        ((0.02, 0.0, 0.0), 1),
         ((0.0, 0.0, 0.0), 0),
         ((0.0, 0.0, 0.0), 1),
         ((0.02, 0.0, 0.0), 1),
@@ -1054,9 +1066,6 @@ def test_controller_publishes_neutral_and_disarms_on_lost_input_or_pause(monkeyp
     app.last_arm_readiness = "READY"
     app.last_telemetry = {"tcp_pose": {"position": {"x": 0.0, "y": 0.0, "z": 0.3}}}
     app.last_telemetry_time = 1.0
-    reader = SimpleNamespace(subscription_matched_status=SimpleNamespace(current_count=1))
-    app.arm_status_reader = reader
-    app.arm_telemetry_reader = reader
     app.active_inputs = {"POSITION": False, "BUTTONS": False}
     arm_writes, jaw_writes = [], []
     app.teleop_writer = SimpleNamespace(write=arm_writes.append)
@@ -1066,7 +1075,7 @@ def test_controller_publishes_neutral_and_disarms_on_lost_input_or_pause(monkeyp
     app.write_status = lambda _: None
 
     for _ in range(3):
-        rates, _ = app.read_controls()
+        rates, _ = app.read_controls(app.input_device.read())
         app.publish_rates(rates)
         now[0] += 0.02
     assert arm_writes[-1].linear_velocity.x > 0
@@ -1075,14 +1084,21 @@ def test_controller_publishes_neutral_and_disarms_on_lost_input_or_pause(monkeyp
     descriptions = dict(app._input_descriptions())
     assert descriptions["POSITION"] == "X 0.0200, Y 0.0000, Z 0.0000 m"
     assert descriptions["BUTTONS"] == "Bitfield: 0x1 · button 1 is deadman"
-    rates, _ = app.read_controls()
+    rates, _ = app.read_controls(app.input_device.read())
     app.publish_rates(rates)
     assert arm_writes[-1].linear_velocity.x == 0
     assert app.control.require_release
-    assert dict(app._input_descriptions()) == descriptions
+    assert dict(app._input_descriptions()) == {
+        "POSITION": "Waiting for input",
+        "BUTTONS": "Waiting for input",
+    }
+    now[0] += 0.02
+    rates, _ = app.read_controls(app.input_device.read())
+    assert rates == app.zero_rates()
+    assert app.control.require_release
     for _ in range(3):
         now[0] += 0.02
-        rates, _ = app.read_controls()
+        rates, _ = app.read_controls(app.input_device.read())
         app.publish_rates(rates)
     assert arm_writes[-1].linear_velocity.x > 0
     app.set_status(Device.DeviceStatusKind.PAUSED)
@@ -1090,8 +1106,78 @@ def test_controller_publishes_neutral_and_disarms_on_lost_input_or_pause(monkeyp
     app.set_status(Device.DeviceStatusKind.ON)
     assert app.control.require_release
     now[0] += 0.02
-    rates, _ = app.read_controls()
+    rates, _ = app.read_controls(app.input_device.read())
     assert rates == app.zero_rates()
+
+
+def test_falcon_waits_for_a_fresh_packet_within_control_period():
+    app = ArmControllerFalconApp.__new__(ArmControllerFalconApp)
+    sample = ((0.01, 0.02, 0.03), 1)
+    samples = iter((None, None, sample))
+    app.input_device = SimpleNamespace(
+        read=lambda: next(samples), opened=True, homing_state="READY"
+    )
+    assert asyncio.run(app.read_input()) == sample
+
+
+def test_intermittent_falcon_packets_keep_held_manual_input_active():
+    from MedTech import Device
+
+    app = ArmControllerFalconApp.__new__(ArmControllerFalconApp)
+    app.control = FalconRelativeControl((-0.25, -0.25, 0.1), (0.25, 0.25, 0.6))
+    app.status = Device.DeviceStatusKind.ON
+    app.active_inputs = {"POSITION": False, "BUTTONS": False}
+    app.has_arm_status = True
+    app.last_arm_readiness = "READY"
+    app.last_telemetry = {"tcp_pose": {"position": {"x": 0.0, "y": 0.0, "z": 0.3}}}
+    app.last_telemetry_time = time.monotonic()
+    samples = iter((None, (ZERO, 0), None, (ZERO, 1), None, ((0.02, 0.0, 0.0), 1)))
+    app.input_device = SimpleNamespace(
+        read=lambda: next(samples), opened=True, homing_state="READY"
+    )
+
+    async def exercise():
+        for expected_button in (False, True, True):
+            rates, app.active_inputs = app.read_controls(await app.read_input())
+            assert app.active_inputs["BUTTONS"] is expected_button
+        assert rates["linear_velocity"]["x"] > 0
+        assert not app.control.require_release
+
+    asyncio.run(exercise())
+
+
+def test_falcon_no_packet_returns_without_reusing_previous_sample():
+    app = ArmControllerFalconApp.__new__(ArmControllerFalconApp)
+    app.last_input = ((0.01, 0.02, 0.03), 1)
+    app.input_device = SimpleNamespace(read=lambda: None, opened=True, homing_state="READY")
+
+    async def exercise():
+        return await asyncio.wait_for(app.read_input(), timeout=0.25)
+
+    assert asyncio.run(exercise()) is None
+
+
+def test_missing_falcon_input_cannot_enable_demo_or_clear_manual_inhibit():
+    from MedTech import Device
+
+    app = ArmControllerFalconApp.__new__(ArmControllerFalconApp)
+    app.demo = ArmControllerDemo()
+    app.demo.inhibit()
+    app.control = FalconRelativeControl((-0.25, -0.25, 0.1), (0.25, 0.25, 0.6))
+    app.status = Device.DeviceStatusKind.ON
+    app.active_inputs = {"POSITION": False, "BUTTONS": True}
+    app.input_connected = lambda: True
+    app.demo_ready = lambda: True
+    app.demo_position = None
+    app.demo_jaw = None
+    app.ui = SimpleNamespace(log=lambda *_: None, update=lambda **_: None)
+    app.view = lambda: {}
+
+    rates, app.active_inputs = app.read_controls(None)
+    assert rates == app.zero_rates()
+    assert app.demo_rates(rates, 1.0) == app.zero_rates()
+    assert app.demo.manual_blocked
+    assert not app.start_demo({})["started"]
 
 
 def test_repeated_start_requires_falcon_deadman_release():
@@ -1105,6 +1191,7 @@ def test_repeated_start_requires_falcon_deadman_release():
     app.control.update(ZERO, 1, arm, True, 1.02)
     assert app.control.update((0.02, 0.0, 0.0), 1, arm, True, 1.04)[0] > 0
     app.status = Device.DeviceStatusKind.ON
+    app.input_sample_valid = True
     app.rates = app.zero_rates()
     arm_writes = []
     app.teleop_writer = SimpleNamespace(write=arm_writes.append)
@@ -1119,6 +1206,7 @@ def test_repeated_start_requires_falcon_deadman_release():
     asyncio.run(app.receive_commands())
 
     assert app.control.require_release
+    assert not app.input_sample_valid
     assert arm_writes[-1].linear_velocity.x == 0.0
     assert app.control.update((0.02, 0.0, 0.0), 1, arm, True, 1.06) == ZERO
     assert app.control.update((0.02, 0.0, 0.0), 0, arm, True, 1.08) == ZERO
@@ -1150,8 +1238,7 @@ def test_telemetry_uses_processing_time_without_sample_metadata(monkeypatch):
     assert app.last_telemetry["tcp_pose"]["position"]["x"] == pytest.approx(0.1)
 
 
-@pytest.mark.parametrize("status_alive,telemetry_writers", [(False, 1), (True, 0), (True, 2)])
-def test_ambiguous_or_missing_arm_feedback_disarms(monkeypatch, status_alive, telemetry_writers):
+def test_missing_arm_status_disarms(monkeypatch):
     import ArmControllerFalcon as falcon
     from MedTech import Device
 
@@ -1163,14 +1250,11 @@ def test_ambiguous_or_missing_arm_feedback_disarms(monkeypatch, status_alive, te
     app.control.update(ZERO, 1, arm, True, 1.02)
     app.input_device = SimpleNamespace(read=lambda: ((0.02, 0.0, 0.0), 1))
     app.status = Device.DeviceStatusKind.ON
-    app.has_arm_status = status_alive
+    app.has_arm_status = False
     app.last_arm_readiness = "READY"
     app.last_telemetry = {"tcp_pose": {"position": dict(zip("xyz", arm))}}
     app.last_telemetry_time = 1.04
-    app.arm_telemetry_reader = SimpleNamespace(
-        subscription_matched_status=SimpleNamespace(current_count=telemetry_writers)
-    )
-    rates, _ = app.read_controls()
+    rates, _ = app.read_controls(app.input_device.read())
     assert rates == app.zero_rates()
     assert app.control.require_release
 
