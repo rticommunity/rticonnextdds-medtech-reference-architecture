@@ -335,7 +335,7 @@ def test_hardware_controller_showcase_and_manual_takeover(tmp_path, variant):
         title = "Novint Falcon Controller" if variant == "falcon" else "Xbox Arm Controller"
         url = local_ui_url(controller, f"{title} listening on")
         with playwright.sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
+            browser = pw.chromium.launch(executable_path=pw.chromium.executable_path, headless=True)
             try:
                 page = browser.new_page()
                 page.goto(url)
@@ -499,7 +499,7 @@ def test_falcon_waits_for_device_and_connects_when_attached(tmp_path):
         controller = manager.start_app_ready("ArmController")
         url = local_ui_url(controller, "Novint Falcon Controller listening on")
         with playwright.sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
+            browser = pw.chromium.launch(executable_path=pw.chromium.executable_path, headless=True)
             try:
                 page = browser.new_page()
                 page.goto(url)
@@ -573,7 +573,7 @@ def test_falcon_ui_homes_explicitly_and_publishes_neutral(tmp_path):
         controller = manager.start_app_ready("ArmController")
         url = local_ui_url(controller, "Novint Falcon Controller listening on")
         with playwright.sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
+            browser = pw.chromium.launch(executable_path=pw.chromium.executable_path, headless=True)
             try:
                 page = browser.new_page()
                 page.goto(url)

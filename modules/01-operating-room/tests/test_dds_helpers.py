@@ -136,6 +136,7 @@ def test_control_deadline_dispatch_and_shutdown(nonsecure_utility_app, module_na
                 event.set()
 
         app._diagnostic = diagnostic
+        app.ui = SimpleNamespace(log=lambda message, level: diagnostic(message))
         task = asyncio.create_task(app.monitor_control_health())
         await asyncio.sleep(0)
         arm.writer.write(Robot.Arm.TeleopControl(arm_id="arm-1"))
@@ -219,6 +220,7 @@ def test_control_deadline_requires_new_neutral_samples_and_rearm(
                     await asyncio.sleep(0.01)
 
         app._diagnostic = diagnostic
+        app.ui = SimpleNamespace(log=lambda message, level: diagnostic(message))
         update()
         assert not app.motion_gate.can_rearm
         monitor = asyncio.create_task(app.monitor_control_health())
