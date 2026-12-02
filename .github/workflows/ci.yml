@@ -48,6 +48,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Check Eval shell scripts and extension
+        run: |
+          bash -n medtech.sh scripts/medtech.sh scripts/run_module.sh scripts/stop.sh
+          npm test --prefix vscode-extension
+
       - name: Cache Connext installation
         id: cache-connext
         uses: actions/cache@v5

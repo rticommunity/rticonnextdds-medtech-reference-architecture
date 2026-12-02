@@ -44,3 +44,7 @@ rti_license.dat
 # Application runtime output
 # ---------------------------------------------------------------------------
 or_recording/
+
+# Cloud Evaluation extension packaging
+node_modules/
+*.vsix
