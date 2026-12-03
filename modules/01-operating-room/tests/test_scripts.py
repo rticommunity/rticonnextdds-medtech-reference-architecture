@@ -20,6 +20,7 @@ from unittest.mock import Mock
 
 import pytest
 from module01_test_support import MODULE_DIR
+
 from scripts import module_runner, platform_setup
 
 # ---------------------------------------------------------------------------

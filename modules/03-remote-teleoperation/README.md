@@ -49,7 +49,7 @@ Together, the RTI Real-Time WAN Transport, RTI Security Plugins, and RTI Cloud D
 
 ## Setup and Installation
 
-Complete the shared setup in the root [Quick Start](../../README.md#quick-start) section. This module adds WAN-specific prerequisites that the scenario pages cover in detail.
+Complete the shared setup in the upstream [Quick Start](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#quick-start) section. This module adds WAN-specific prerequisites that the scenario pages cover in detail.
 
 ## Run the Demo
 
@@ -114,4 +114,4 @@ Test how the system handles network interruptions.
 
 Check out [Module 04: Security Threat Demonstration](../04-security-threat/), which demonstrates what happens when a malicious application attempts to tamper with surgical arm commands or steal patient vital signs — and how DDS Security blocks these attacks.
 
-Head back to the [main README](../../README.md) and pick up with the [Hands-On: Architecture](../../README.md#hands-on-architecture) section to learn more about the system architecture.
+See the upstream [Hands-On: Architecture](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#hands-on-architecture) section to learn more about the system architecture.

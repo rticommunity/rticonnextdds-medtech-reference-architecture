@@ -68,11 +68,11 @@ Both applications use the following status states:
 
 ## Setup and Installation
 
-Complete the shared setup in the root [Quick Start](../../README.md#quick-start) section. This module reuses the operating room applications from Module 01, so make sure that workflow is already working before you begin.
+Complete the shared setup in the upstream [Quick Start](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#quick-start) section. This module reuses the operating room applications from Module 01, so make sure that workflow is already working before you begin.
 
 Module-specific setup:
 
-The shared trusted system security artifacts are covered in the root [Quick Start](../../README.md#quick-start). Complete that setup first so the generated keys and trust stores are available on whichever machines will run this module.
+The shared trusted system security artifacts are covered in the upstream [Quick Start](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#quick-start). Complete that setup first so the generated keys and trust stores are available on whichever machines will run this module.
 
 Generate the module-specific threat artifacts from the repository root:
 
@@ -81,7 +81,7 @@ Generate the module-specific threat artifacts from the repository root:
 python3 modules/04-security-threat/security/setup_threat_security.py
 ```
 
-*Note, the **Forged Permissions** and **Expired Certificate** attack modes require the trusted system CA private keys (e.g. `system_arch/security/ca/TrustedIdentityCa/private/TrustedIdentityCa.key`). These keys are generated when you complete the shared security setup in the root README and are used only for laboratory demonstration of how certificate chains can be abused. Keep them secure in any real deployment.*
+*Note, the **Forged Permissions** and **Expired Certificate** attack modes require the trusted system CA private keys (e.g. `system_arch/security/ca/TrustedIdentityCa/private/TrustedIdentityCa.key`). These keys are generated when you complete the shared security setup in the upstream Quick Start and are used only for laboratory demonstration of how certificate chains can be abused. Keep them secure in any real deployment.*
 
 Ensure the RTI Security Plugins are installed on every machine that will run a secured participant.
 
@@ -188,4 +188,4 @@ For a deeper dive into the DDS Security handshake, refer to the [RTI Security Pl
 - **Module 02: Record and Playback** — Record a session of the operating room in action, then replay it for analysis or training.
 - **Module 03: Remote Teleoperation** — Extend the secure architecture across a WAN link to support remote surgical assistance.
 
-Head back to the [main README](../../README.md) and pick up with the [Hands-On: Architecture](../../README.md#hands-on-architecture) section to learn more about the system architecture.
+See the upstream [Hands-On: Architecture](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#hands-on-architecture) section to learn more about the system architecture.

@@ -8,17 +8,17 @@ This scenario does **not** require the *OR's* and the *Arm Controller's* NATs to
 
 In this scenario, only Domain 1 is secured. Operating room applications from Module 01 run in non-secured mode locally on Domain 0, while WAN communication uses authentication and encryption on Domain 1. In a production deployment, you may choose to secure the local traffic as well or just the remote traffic as demonstrated here.
 
-Make sure the shared setup in the root [Quick Start](../../README.md#quick-start) section is complete and that Module 01 is already working before you try this scenario.
+Make sure the shared setup in the upstream [Quick Start](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#quick-start) section is complete and that Module 01 is already working before you try this scenario.
 
 Module-specific notes:
 
-- If you plan to use secure mode, make sure the security artifacts from the root README have been generated.
+- If you plan to use secure mode, make sure the security artifacts from the upstream Quick Start have been generated.
 
 ![Scenario 3 diagram](../../resource/images/module-03-diagram-scenario-03.gif)
 
 ## Setup and Installation
 
-Complete the shared setup in the root [Quick Start](../../README.md#quick-start) section. This scenario then adds the WAN transport, cloud instance, security, and network configuration below.
+Complete the shared setup in the upstream [Quick Start](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#quick-start) section. This scenario then adds the WAN transport, cloud instance, security, and network configuration below.
 
 ### 1. Install RTI Real-Time WAN Transport
 
@@ -33,7 +33,7 @@ On your publicly reachable cloud instance, install the RTI Connext host and the 
 
 ### 3. Security (optional)
 
-The shared trusted security artifacts are covered in the root [Quick Start](../../README.md#quick-start). Complete that setup before running this scenario, then distribute the generated artifacts to whichever machines are used to run the demo applications.
+The shared trusted security artifacts are covered in the upstream [Quick Start](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#quick-start). Complete that setup before running this scenario, then distribute the generated artifacts to whichever machines are used to run the demo applications.
 
 **You should generate the security artifacts once and then distribute to whichever machines are used to run the demo applications. This ensures the certificates can be correctly verified across machines during DomainParticipant authentication.**
 

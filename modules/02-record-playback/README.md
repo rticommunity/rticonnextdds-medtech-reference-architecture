@@ -42,11 +42,11 @@ RTI Replay Service is used in this module to replay recorded data from the `t/Mo
 
 ## Setup and Installation
 
-Complete the shared setup in the root [Quick Start](../../README.md#quick-start) section. This module reuses the operating room applications from Module 01, so make sure that workflow is built and working before you start record/playback.
+Complete the shared setup in the upstream [Quick Start](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#quick-start) section. This module reuses the operating room applications from Module 01, so make sure that workflow is built and working before you start record/playback.
 
 Module-specific notes:
 
-- If you plan to use secure mode, make sure the security artifacts from the root README have been generated.
+- If you plan to use secure mode, make sure the security artifacts from the upstream Quick Start have been generated.
 
 ## Run the Demo
 
@@ -186,4 +186,4 @@ Let's try using RTI Admin Console to administer RTI Recording Service.
 
 Check out [Module 03: Remote Teleoperation with RTI Real-Time WAN Transport](../03-remote-teleoperation/), which builds upon the applications from this module to show how applications can be deployed remotely and integrate seamlessly over the Wide Area Network (WAN).
 
-Head back to the [main README](../../README.md) and pick up with the [Hands-On: Architecture](../../README.md#hands-on-architecture) section to learn more about the system architecture.
+See the upstream [Hands-On: Architecture](https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture/blob/main/README.md#hands-on-architecture) section to learn more about the system architecture.
