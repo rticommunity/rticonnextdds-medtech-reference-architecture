@@ -14,8 +14,6 @@ The included VS Code extension displays the four device interfaces in a 2×2 edi
 
 **In RTI Cloud Evaluation:** Follow the walkthrough on the right, starting with **Launch the Operating Room**. It provides the commands and guides you through vitals, arm control, and device recovery.
 
-Cloud builds require a Playground image with `pkg-config` and Ubuntu's `libcpp-httplib-dev` package. The C++ web apps link against that precompiled library; the workspace does not download or compile it.
-
 **Outside Cloud Evaluation:** See [Run the demo locally](docs/local-demo.md) for prerequisites and commands.
 
 Run all lifecycle commands from this repository root:
