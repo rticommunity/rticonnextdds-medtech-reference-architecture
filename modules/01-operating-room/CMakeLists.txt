@@ -110,6 +110,9 @@ set_property(TARGET PatientSensor PROPERTY CXX_STANDARD 17)
 
 set(WEB_APPLICATIONS ArmController Orchestrator)
 
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(HTTPLIB REQUIRED IMPORTED_TARGET cpp-httplib)
+
 foreach(application ${WEB_APPLICATIONS})
     add_executable(${application}
         "${CMAKE_CURRENT_SOURCE_DIR}/src/${application}.cxx"
@@ -119,6 +122,7 @@ foreach(application ${WEB_APPLICATIONS})
         PRIVATE
         RTIConnextDDS::cpp2_api
         refArchTypes
+        PkgConfig::HTTPLIB
     )
     target_include_directories(${application}
         PRIVATE

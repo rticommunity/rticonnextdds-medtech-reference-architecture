@@ -34,7 +34,7 @@
 
 
 #include "Types.hpp"
-#include "third_party/httplib.h"
+#include <httplib.h>
 
 
 using namespace DdsEntities::Constants;

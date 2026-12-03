@@ -50,6 +50,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates curl gnupg \
         cmake g++ make \
         git \
+        libcpp-httplib-dev pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
 # RTI apt repository

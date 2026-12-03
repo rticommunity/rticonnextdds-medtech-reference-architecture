@@ -6,6 +6,8 @@ Start with the [demo overview](../README.md). Run the commands below from the re
 
 You need a licensed RTI Connext Professional 7.7.0 installation with target libraries, a C++ compiler, CMake, Git, and Python 3.10 or later compatible with the installed Connext Python wheel. Make that interpreter available as `python3`, then source the SDK's `rtisetenv_<arch>.bash`.
 
+Install precompiled cpp-httplib and `pkg-config` (on Ubuntu 24.04: `sudo apt install libcpp-httplib-dev pkg-config`).
+
 ```sh
 git clone --branch rti-cloud-eval/main https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture.git
 cd rticonnextdds-medtech-reference-architecture

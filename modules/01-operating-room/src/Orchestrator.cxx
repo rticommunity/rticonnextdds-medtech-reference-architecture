@@ -33,7 +33,7 @@
 
 
 #include "Types.hpp"
-#include "third_party/httplib.h"
+#include <httplib.h>
 #include <stdexcept>
 
 
