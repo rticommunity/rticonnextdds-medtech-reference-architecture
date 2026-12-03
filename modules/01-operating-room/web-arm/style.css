@@ -67,6 +67,8 @@ main {
     flex-direction: column;
     gap: 8px;
     min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .joint-row {
@@ -74,6 +76,7 @@ main {
     border: 1px solid #1A2A3A;
     border-radius: 6px;
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 8px;
     padding: 10px;
@@ -138,8 +141,31 @@ main {
     cursor: grab;
 }
 
-@media (max-width: 480px) {
-    main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); padding: 8px; gap: 8px; }
+@media (max-width: 480px), (max-height: 320px) {
+    main { padding: 6px; gap: 6px; }
     .joints { gap: 4px; }
-    .joint-row { padding: 5px 8px; }
+    .joint-row { padding: 4px 5px; gap: 4px; }
+    .joint-name, .joint-angle { font-size: 13px; }
+    .joint-angle { min-width: 0; white-space: nowrap; }
+    .joint-dir { font-size: 9px; padding: 2px 3px; }
+    .viz-toolbar { padding: 4px; }
+    .viz-toolbar button { min-width: 24px; height: 24px; padding: 2px 4px; }
+}
+
+@media (max-width: 480px) {
+    main { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+    .viz-toolbar h2 { font-size: 9px; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 375px) {
+    .joint-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 1px 4px;
+        padding-block: 2px;
+        line-height: 1.1;
+    }
+    .joint-dir { grid-column: 1 / -1; justify-self: start; padding-block: 1px; }
+    .viz-toolbar { flex-wrap: wrap; }
+    .viz-toolbar h2 { flex-basis: 100%; }
 }
