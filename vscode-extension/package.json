@@ -12,7 +12,8 @@
   ],
   "activationEvents": [
     "onUri",
-    "onStartupFinished"
+    "onStartupFinished",
+    "onWebviewPanel:rti.medtechDashboard"
   ],
   "contributes": {
     "commands": [

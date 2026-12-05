@@ -328,6 +328,7 @@ test("only the focused cloud extension host consumes launcher requests", async (
                 window: {
                     registerUriHandler: () => ({}), registerWebviewViewProvider() { assert.fail("Tutorial panel must not be registered"); },
                     onDidChangeWindowState(callback) { host.focus = callback; return {}; },
+                    registerWebviewPanelSerializer() { return {}; },
                     showErrorMessage(message) { throw new Error(message); },
                 },
             };
@@ -387,6 +388,8 @@ test("hosted devices share one dashboard without changing editor groups or stopp
     const calls = [];
     const ports = { ArmController: 8091, Orchestrator: 8090, Arm: 8092, PatientMonitor: 8093 };
     let handler;
+    let serializer;
+    let allDevicesStopped = false;
     const vscode = {
         ViewColumn: { Active: -1 },
         commands: {
@@ -396,6 +399,11 @@ test("hosted devices share one dashboard without changing editor groups or stopp
         window: {
             onDidChangeWindowState() { return {}; },
             registerUriHandler(value) { handler = value; return {}; },
+            registerWebviewPanelSerializer(type, value) {
+                assert.equal(type, "rti.medtechDashboard");
+                serializer = value;
+                return {};
+            },
             showErrorMessage(message) { assert.fail(message); },
             createWebviewPanel(_type, title, column) {
                 assert.equal(title, "Digital Operating Room");
@@ -421,6 +429,7 @@ test("hosted devices share one dashboard without changing editor groups or stopp
             if (name === "vscode") return vscode;
             if (name === "./device-launcher") return {
                 PORTS: ports, DEVICE_NAMES: { ARM: "Arm" }, stateDirectory: () => directory,
+                deviceRunning: async port => !allDevicesStopped && port !== ports.ArmController,
                 DeviceLauncher: class {
                     constructor() { this.seenDevices = new Set(); this.pendingRestores = new Map(); }
                     findRoot() { return "/workspace"; }
@@ -472,6 +481,28 @@ test("hosted devices share one dashboard without changing editor groups or stopp
         assert.equal(second.messages.length, 4, "An old process exit must not mark its replacement offline");
         await second.receive({ action: "start", device: "ARM", requestId: 1, stopped: true });
         assert.deepEqual(calls, [["Arm", true]]);
+        second.messages.length = 0;
+        const restartedHost = { ...sandbox, module: { exports: {} } };
+        vm.runInNewContext(fs.readFileSync(path.join(__dirname, "extension.js"), "utf8"), restartedHost);
+        restartedHost.module.exports.activate({ subscriptions: [] });
+        await serializer.deserializeWebviewPanel(second, {
+            devices: [{ title: "Arm", token: "b".repeat(32) }],
+            secure: true,
+        });
+        await second.receive({ action: "ready" });
+        assert.equal(second.messages.length, 4);
+        assert.equal(second.messages.find(msg => msg.title === "ArmController").url, null);
+        assert.match(second.messages.find(msg => msg.title === "Arm").url, /\/8092\/$/);
+        assert.equal(second.messages.find(msg => msg.title === "Arm").secure, true);
+        assert.equal(second.messages.find(msg => msg.title === "Arm").token, "b".repeat(32));
+        assert.deepEqual(calls, [["Arm", true]], "Restoring a dashboard must not launch or stop devices");
+        allDevicesStopped = true;
+        second.messages.length = 0;
+        await serializer.deserializeWebviewPanel(second, { devices: [], secure: true });
+        await second.receive({ action: "ready" });
+        assert.equal(second.messages.length, 4);
+        assert.ok(second.messages.every(msg => msg.url === null), "Stopped devices remain offline");
+        assert.deepEqual(calls, [["Arm", true]], "Restoring offline panes must not launch devices");
         await handler.handleUri({ path: "/close", query: "" });
         assert.equal(second.closed, true);
         assert.deepEqual(calls, [["Arm", true], "stop"]);
@@ -505,7 +536,10 @@ test("dashboard reloads only a recovered pane and trusts messages from the appro
     let listener;
     vm.runInNewContext(script, {
         URL,
-        acquireVsCodeApi: () => ({ postMessage(message) { forwarded.push(message.action); } }),
+        acquireVsCodeApi: () => ({
+            postMessage(message) { forwarded.push(message.action); },
+            setState() {},
+        }),
         document: { querySelectorAll: () => frames },
         window: { origin: webviewOrigin, addEventListener(_type, callback) { listener = callback; } },
     });

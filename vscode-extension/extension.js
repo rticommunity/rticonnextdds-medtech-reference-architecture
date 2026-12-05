@@ -154,7 +154,12 @@ function showDashboard(preserveFocus = false) {
         { viewColumn: vscode.ViewColumn.Active, preserveFocus },
         { enableScripts: true, retainContextWhenHidden: true }
     );
+    attachDashboard(panel);
+}
+
+function attachDashboard(panel) {
     dashboard = panel;
+    panel.webview.options = { enableScripts: true };
     panel.onDidDispose(() => {
         if (dashboard === panel) dashboard = undefined;
     });
@@ -196,7 +201,8 @@ async function updateDashboardPane(title) {
     const device = dashboardDevices.get(title);
     if (dashboard && device) {
         await dashboard.webview.postMessage({
-            type: "medtech-pane", title, url: device.online ? device.targetUrl.href : null, token: device.closeToken,
+            type: "medtech-pane", title, url: device.online ? device.targetUrl.href : null,
+            token: device.closeToken, secure: recovery().secure,
         });
     }
 }
@@ -216,6 +222,33 @@ function activate(context) {
             return;
         }
         vscode.commands.executeCommand?.("setContext", "rti.medtech.cloudDashboard", true);
+        context.subscriptions.push(vscode.window.registerWebviewPanelSerializer(
+            "rti.medtechDashboard",
+            {
+                async deserializeWebviewPanel(panel, state) {
+                    const { PORTS, deviceRunning } = require("./device-launcher");
+                    const savedDevices = Array.isArray(state?.devices) ? state.devices : [];
+                    controller.secure = state?.secure === true;
+                    const devices = await Promise.all(Object.entries(PORTS).map(async ([title, port]) => {
+                        const saved = savedDevices.find(device => device?.title === title);
+                        const previous = dashboardDevices.get(title);
+                        const closeToken = previous?.closeToken
+                            || (/^[a-f0-9]{32}$/.test(saved?.token || "") ? saved.token : null);
+                        return [title, {
+                            targetUrl: cloudTargetUrl(new URL(`http://localhost:${port}/`)),
+                            closeToken, online: await deviceRunning(port) === true,
+                        }];
+                    }));
+                    for (const [title, device] of devices) {
+                        dashboardDevices.set(title, device);
+                        if (device.online) controller.seenDevices.add(title);
+                    }
+                    controller.active = true;
+                    if (dashboard && dashboard !== panel) dashboard.dispose();
+                    attachDashboard(panel);
+                },
+            }
+        ));
     }
     recovery().startMonitoring();
     context.subscriptions.push({ dispose: () => recoveryView?.stop() });
@@ -472,6 +505,7 @@ const api = acquireVsCodeApi();
 const origin = ${JSON.stringify(origin)};
 const frames = new Map(Array.from(document.querySelectorAll('iframe'), frame => [frame.id, frame]));
 const loaded = new Map();
+const savedDevices = new Map();
 const orchestrator = frames.get('Orchestrator');
 orchestrator.addEventListener('load', () => orchestrator.contentWindow.postMessage({type: 'medtech-launcher-ready'}, origin));
 window.addEventListener('message', event => {
@@ -488,6 +522,8 @@ window.addEventListener('message', event => {
     if (data?.type === 'medtech-device-start-result') {
         orchestrator.contentWindow.postMessage(data, origin);
     } else if (data?.type === 'medtech-pane' && frames.has(data.title)) {
+        savedDevices.set(data.title, {title: data.title, token: data.token});
+        api.setState({devices: [...savedDevices.values()], secure: data.secure === true});
         const frame = frames.get(data.title);
         const status = frame.previousElementSibling;
         if (data.url === null) {
