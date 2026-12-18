@@ -41,7 +41,7 @@
 # ==========================================================================
 
 # Shared build args (global defaults).
-ARG CONNEXT_VERSION=7.7.0
+ARG CONNEXT_VERSION=7.7.0.2
 ARG PYTHON_VERSION=3.11
 
 # ------------------------------------------------------------------
@@ -53,7 +53,9 @@ ARG CONNEXT_VERSION
 ARG DEBIAN_FRONTEND=noninteractive
 
 ENV CONNEXT_VERSION=${CONNEXT_VERSION}
-ENV NDDSHOME=/opt/rti.com/rti_connext_dds-${CONNEXT_VERSION}
+# RTI package names and installation paths omit the patch component.
+ENV CONNEXT_RELEASE=7.7.0
+ENV NDDSHOME=/opt/rti.com/rti_connext_dds-${CONNEXT_RELEASE}
 ENV PATH=${NDDSHOME}/bin:${PATH}
 ENV RTI_LICENSE_FILE=/opt/rti.com/rti_license.dat
 
@@ -78,17 +80,15 @@ RUN curl -sSL -o /usr/share/keyrings/rti-official-archive.gpg \
 # Install Connext DDS (accept license non-interactively)
 COPY pyproject.toml /tmp/medtech-pyproject.toml
 RUN version="$(sed -n 's/^[[:space:]]*"rti\.connext==\([0-9.]*\)",[[:space:]]*$/\1/p' /tmp/medtech-pyproject.toml)" \
-    && case "$version" in \
-        "${CONNEXT_VERSION}") patch="${version}.0" ;; \
-        "${CONNEXT_VERSION}".*) patch="$version" ;; \
-        *) echo "Connext release does not match the Python pin: $version" >&2; exit 1 ;; \
-    esac \
-    && echo "rti-connext-dds-${CONNEXT_VERSION}-common rti-connext-dds-${CONNEXT_VERSION}/license/accepted select true" \
+    && if [ "$version" != "$CONNEXT_VERSION" ] || [ "${CONNEXT_VERSION%.*}" != "$CONNEXT_RELEASE" ]; then \
+        echo "Connext $CONNEXT_VERSION must match SDK release $CONNEXT_RELEASE and Python pin $version" >&2; exit 1; \
+    fi \
+    && echo "rti-connext-dds-${CONNEXT_RELEASE}-common rti-connext-dds-${CONNEXT_RELEASE}/license/accepted select true" \
         | debconf-set-selections \
     && apt-get install -y --no-install-recommends \
-    "rti-connext-dds-${CONNEXT_VERSION}-lib-dev=${patch}-*" \
-    "rti-connext-dds-${CONNEXT_VERSION}-rtiddsgen=${patch}-*" \
-    "rti-connext-dds-${CONNEXT_VERSION}-services-all=${patch}-*" \
+    "rti-connext-dds-${CONNEXT_RELEASE}-lib-dev=${CONNEXT_VERSION}-*" \
+    "rti-connext-dds-${CONNEXT_RELEASE}-rtiddsgen=${CONNEXT_VERSION}-*" \
+    "rti-connext-dds-${CONNEXT_RELEASE}-services-all=${CONNEXT_VERSION}-*" \
     && rm -rf /var/lib/apt/lists/*
 
 # ------------------------------------------------------------------
@@ -139,7 +139,7 @@ COPY . .
 RUN /bin/bash -ec 'set -- "$NDDSHOME"/resource/scripts/rtisetenv_*.bash; \
     if [[ $# != 1 || ! -f $1 ]]; then echo "Expected one Connext environment script" >&2; exit 1; fi; \
     source "$1"; \
-    python medtech.py build -- -DRTICONNEXTDDS_VERSION="$CONNEXT_VERSION" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON'
+    python medtech.py build -- -DRTICONNEXTDDS_VERSION="$CONNEXT_RELEASE" -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON'
 
 # ------------------------------------------------------------------
 # Stage 4: Test environment

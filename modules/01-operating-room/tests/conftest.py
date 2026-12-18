@@ -26,7 +26,7 @@ sys.path.insert(0, str(TESTS_DIR))
 module01_test_support = importlib.import_module("module01_test_support")
 MODULE_DIR = module01_test_support.MODULE_DIR
 SECURITY_DIR = module01_test_support.SECURITY_DIR
-ARTIFACTS_DIR = SECURITY_DIR / "artifacts"
+ARTIFACTS_DIR = module01_test_support.REPO_ROOT / ".medtech/local/artifacts"
 sys.path.insert(0, str(MODULE_DIR / "src"))
 sys.path.insert(0, str(module01_test_support.REPO_ROOT / "resources" / "ui" / "support"))
 sys.path.insert(0, str(module01_test_support.REPO_ROOT / "system" / "src"))

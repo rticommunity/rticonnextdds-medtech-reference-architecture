@@ -36,7 +36,7 @@ permissions:
   contents: read
 
 env:
-  CONNEXT_VERSION: "7.7.0"
+  CONNEXT_VERSION: "7.7.0.2"
   PYTHON_VERSION: "3.11"
 
 jobs:
@@ -142,22 +142,21 @@ jobs:
           fi
           echo "available=true" >> "$GITHUB_OUTPUT"
 
-      - name: Select Connext patch
+      - name: Check Connext patch and resolve SDK release
         run: |
           version=$(python3 -c 'from tools.medtech.check_connext_install import project_python_api_version; print(project_python_api_version())')
-          case "$version" in
-            "${CONNEXT_VERSION}") patch="${version}.0" ;;
-            "${CONNEXT_VERSION}".*) patch="$version" ;;
-            *) echo "::error::CONNEXT_VERSION does not match pyproject.toml"; exit 1 ;;
-          esac
-          echo "CONNEXT_PATCH_VERSION=$patch" >> "$GITHUB_ENV"
+          if [[ "$version" != "$CONNEXT_VERSION" ]]; then
+            echo "::error::CONNEXT_VERSION does not match pyproject.toml"
+            exit 1
+          fi
+          echo "CONNEXT_RELEASE=${CONNEXT_VERSION%.*}" >> "$GITHUB_ENV"
 
       - name: Cache Connext installation
         id: cache-connext
         uses: actions/cache@v5
         with:
           path: /opt/rti.com
-          key: connext-${{ env.CONNEXT_PATCH_VERSION }}-${{ runner.arch }}-apt-v4
+          key: connext-${{ env.CONNEXT_VERSION }}-${{ runner.arch }}-apt-v4
 
       - name: Add RTI apt repository
         if: steps.cache-connext.outputs.cache-hit != 'true'
@@ -175,17 +174,17 @@ jobs:
       - name: Install Connext via apt
         if: steps.cache-connext.outputs.cache-hit != 'true'
         run: |
-          echo "rti-connext-dds-${{ env.CONNEXT_VERSION }}-common rti-connext-dds-${{ env.CONNEXT_VERSION }}/license/accepted select true" | \
+          echo "rti-connext-dds-${CONNEXT_RELEASE}-common rti-connext-dds-${CONNEXT_RELEASE}/license/accepted select true" | \
             sudo debconf-set-selections
           sudo DEBIAN_FRONTEND=noninteractive \
             apt-get install -y --no-install-recommends \
-              "rti-connext-dds-${CONNEXT_VERSION}-lib-dev=${CONNEXT_PATCH_VERSION}-*" \
-              "rti-connext-dds-${CONNEXT_VERSION}-rtiddsgen=${CONNEXT_PATCH_VERSION}-*" \
-              "rti-connext-dds-${CONNEXT_VERSION}-services-all=${CONNEXT_PATCH_VERSION}-*"
+              "rti-connext-dds-${CONNEXT_RELEASE}-lib-dev=${CONNEXT_VERSION}-*" \
+              "rti-connext-dds-${CONNEXT_RELEASE}-rtiddsgen=${CONNEXT_VERSION}-*" \
+              "rti-connext-dds-${CONNEXT_RELEASE}-services-all=${CONNEXT_VERSION}-*"
 
       - name: Configure Connext build environment
         run: |
-          NDDSHOME=/opt/rti.com/rti_connext_dds-${{ env.CONNEXT_VERSION }}
+          NDDSHOME=/opt/rti.com/rti_connext_dds-${CONNEXT_RELEASE}
           CONNEXTDDS_ARCH=$(basename $(ls -d "$NDDSHOME"/lib/*/libnddscore.so | head -1 | xargs dirname))
           echo "NDDSHOME=$NDDSHOME" >> "$GITHUB_ENV"
           echo "CONNEXTDDS_ARCH=$CONNEXTDDS_ARCH" >> "$GITHUB_ENV"
@@ -226,7 +225,7 @@ jobs:
       - name: Build project binaries
         run: |
           python medtech.py build -- \
-            -DRTICONNEXTDDS_VERSION=${{ env.CONNEXT_VERSION }} \
+            -DRTICONNEXTDDS_VERSION=${CONNEXT_RELEASE} \
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_SHARED_LIBS=ON \
             -- --parallel 2

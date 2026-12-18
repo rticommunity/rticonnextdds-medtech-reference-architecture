@@ -139,7 +139,7 @@ def sdk_compatibility_errors(
         )
 
     for name, version in declared_versions.items():
-        if version and version != release_version:
+        if version and version not in (release_version, expected_version):
             errors.append(
                 f"{name}={version} does not match the locked Python API release {expected_version}."
             )
@@ -184,7 +184,8 @@ def native_version_errors(nddshome: Path, architecture: str, expected_version: s
     for label, tag, library, marker in components:
         entries = [
             entry
-            for entry in root.findall(f"./{tag}/installation")
+            for component in (tag, f"{tag}-release-dynamic")
+            for entry in root.findall(f"./{component}/installation")
             if entry.findtext("architecture") == architecture
         ]
         versions = {entry.findtext("version") for entry in entries}

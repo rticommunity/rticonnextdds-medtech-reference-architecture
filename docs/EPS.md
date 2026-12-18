@@ -1,38 +1,58 @@
 # RTI Edge Provisioning Service
 
 EPS is an opt-in provider for Modules 01–03. The local OpenSSL provider remains
-the default. The Module 01 workflow was qualified on Linux with Connext 7.7.0
-and `rticloud` 0.5.2. The service modules require separate runtime qualification.
+the default. Use Connext 7.7.0.2 and `rticloud` 0.6.x (commands checked with
+0.6.1). The previous Module 01 qualification used Connext 7.7.0 and `rticloud`
+0.5.2. The new combination and service modules need live EPS qualification.
 Use an active test EPS instance and an authorized Cloud operator.
 See [RTI's Edge Provisioning tutorial](https://community.rti.com/static/documentation/developers/learn/connext-cloud-edge-provisioning.html)
 for CLI installation and sign-in.
 
 ## Maintainer: configure the service once
 
-From the repository root, sign in with `rticloud login` in the service's region.
-Use a test service. The example uses a tagged Full Security domain template to
-avoid replacing the default domain `0` template. The following shell commands use
-Bash; set `SERVICE` to your service name.
+Run `rticloud configure` to select the region, then `rticloud login`. For
+automation, supply an authorized service-account API key as
+`CONNEXT_CLOUD_API_KEY` through your secret manager instead of logging in.
+Use `--non-interactive` to prevent login prompts. A valid saved login takes
+precedence over the key. A service account authenticates the operator;
+`service create` creates the provisioning service, not an account or API key.
+
+From the repository root in Bash, set `SERVICE` to a unique test service name.
+Skip creation for an existing service. Creation is asynchronous; repeat the
+query until the service is active and note its ID as `SERVICE_ID`.
 
 ```bash
-POLICY=system/security/domain_scope/OperationalDomain
+MEDTECH_EPS_NAME=mtra-v2-eps
+rticloud edge-provisioning service create --name "$MEDTECH_EPS_NAME"
+rticloud edge-provisioning service query --name "$MEDTECH_EPS_NAME"
+```
+
+Use a tagged Full Security domain template to avoid replacing the default
+domain `0` template.
+
+```bash
+MEDTECH_EPS_NAME=mtra-v2-eps
+MEDTECH_EPS_POLICY=system/security/domain_scope/OperationalDomain
+MEDTECH_EPS_DOMAIN_TAG=medtech-or
 rticloud edge-provisioning governance-template create \
-  --service "$SERVICE" --name medtech-or-governance \
-  --governance-file "$POLICY/governance/OperationalDomain/OperationalDomain.xml"
+  --service "$MEDTECH_EPS_NAME" --name medtech-or-governance \
+  --governance-file "$MEDTECH_EPS_POLICY/governance/OperationalDomain/OperationalDomain.xml"
 rticloud edge-provisioning domain-template create \
-  --service "$SERVICE" --domain-id 0 --domain-tag medtech-or --security-mode full \
+  --service "$MEDTECH_EPS_NAME" --domain-id 0 --domain-tag $MEDTECH_EPS_DOMAIN_TAG --security-mode full \
   --governance-template medtech-or-governance
 
 for role in Arm ArmController Orchestrator PatientSensor PatientMonitor SecureLogReader; do
   rticloud edge-provisioning permissions-template create \
-    --service "$SERVICE" --name "medtech-or-$role" \
-    --permissions-file "$POLICY/permissions/$role/$role.xml"
+    --service "$MEDTECH_EPS_NAME" --name "medtech-or-$role" \
+    --permissions-file "$MEDTECH_EPS_POLICY/permissions/$role/$role.xml"
   rticloud edge-provisioning participant-template create \
-    --service "$SERVICE" --name "$role" --permissions-ref "medtech-or-$role"
+    --service "$MEDTECH_EPS_NAME" --name "$role" --permissions-ref "medtech-or-$role"
 done
+rticloud edge-provisioning domain-template list --service "$MEDTECH_EPS_NAME"
+rticloud edge-provisioning participant-template list --service "$MEDTECH_EPS_NAME"
 ```
 
-Verify the bindings under **Templates**. EPS signs the distributed files and
+Verify the listed template IDs and bindings. EPS signs the distributed files and
 binds grants to the enrolled identity, domain/tag, and validity period. Keep the
 committed rules as the policy source. Do not substitute `permissions-allow-all`.
 
@@ -49,35 +69,42 @@ umask 077
 export MEDTECH_EPS_ARTIFACTS_DIR="$PWD/.medtech/eps/artifacts"
 export MEDTECH_EPS_DEPLOYMENT_NAME=or-station-01
 export MEDTECH_EPS_DOMAIN_TAG=medtech-or
-mkdir -p .medtech/eps
+MEDTECH_EPS_NAME=mtra-v2-eps
 ```
 
-In an agent terminal with the same variables, sign in with `rticloud login`,
-change into `.medtech/eps`, and start the agent. Leave it running.
+From the repository root in an authenticated agent terminal with the same
+variables, enroll the roles. The agent stores its state in `.connext/` at the
+repository root; it is excluded from Git and Docker build contexts.
 
 ```bash
-rticloud edge-sync agent --service "$SERVICE_ID" \
-  --domain-tpl-id "$DOMAIN_TEMPLATE_ID" --participant-tpl-id PatientSensor \
+umask 077
+mkdir -p "$MEDTECH_EPS_ARTIFACTS_DIR"
+for role in Arm ArmController Orchestrator PatientSensor PatientMonitor SecureLogReader; do
+  rticloud edge-sync agent enroll \
+    --service "$MEDTECH_EPS_NAME" \
+    --connext-dir "$MEDTECH_EPS_ARTIFACTS_DIR" \
+    --deployment-name "$MEDTECH_EPS_DEPLOYMENT_NAME" \
+    --domain-tpl-id "0:$MEDTECH_EPS_DOMAIN_TAG" \
+    --participant-tpl-id "$role"
+done
+```
+
+In the same authenticated agent terminal with the variables configured, start the agent.
+Leave it running to renew certificates and permissions automatically. The
+examples assume participant template IDs match role names; use the listed
+IDs if different.
+
+```bash
+rticloud edge-sync agent \
+  --service "$MEDTECH_EPS_NAME" \
   --deployment-name "$MEDTECH_EPS_DEPLOYMENT_NAME" \
   --connext-dir "$MEDTECH_EPS_ARTIFACTS_DIR"
-```
-
-In another terminal using the same agent working directory and variables, queue
-the remaining roles:
-
-```bash
-for role in Arm ArmController Orchestrator PatientMonitor SecureLogReader; do
-  rticloud edge-sync agent enroll --service "$SERVICE_ID" \
-    --domain-tpl-id "$DOMAIN_TEMPLATE_ID" --participant-tpl-id "$role" \
-    --deployment-name "$MEDTECH_EPS_DEPLOYMENT_NAME" \
-    --connext-dir "$MEDTECH_EPS_ARTIFACTS_DIR"
-done
 ```
 
 From the repository root, with the three `MEDTECH_EPS_*` variables set:
 
 ```bash
-python medtech.py up --scenario or-all --security --provider eps
+python medtech.py up --scenario or-all --security --provider eps --ui-mode native
 ```
 
 Use `run` instead of `up` when already built, or `run --explain` for a no-spawn
@@ -86,6 +113,26 @@ It does not verify signatures, certificate expiry, or policy compatibility;
 Connext performs authentication and access control at runtime.
 It does not run `rticloud`, change files, or fall back to local credentials.
 Open the printed URLs and follow the [operator run card](OPERATOR.md).
+
+### Check renewal
+
+Keep the agent connected and clocks synchronized. Managed LAN and WAN Full
+Security participants poll files every second. Keep key revisions enabled
+(the 7.7.0.2 default). Live renewal requires the same certificate subject and
+public key and unchanged permissions rules. Restart after policy changes.
+
+From the repository root, compare these dates before and after renewal:
+
+```bash
+role_dir="$MEDTECH_EPS_ARTIFACTS_DIR/0.$MEDTECH_EPS_DOMAIN_TAG/$MEDTECH_EPS_DEPLOYMENT_NAME/PatientSensor"
+openssl x509 -in "$role_dir/identity.crt" -noout -dates
+openssl smime -verify -partial_chain -purpose any -in "$role_dir/permissions.p7s" \
+  -CAfile "$role_dir/../../permissions_ca.crt" | grep not_after
+```
+
+Confirm both expirations advance and the monitor still receives fresh vitals
+past the original expiry without restarting either app. File updates alone
+do not prove live reload. This renewal test has not yet been qualified on EPS.
 
 Stop the demo and the agent separately with Ctrl-C in their terminals. To resume,
 restart the agent in the same directory; use the existing enrollment. Automatic

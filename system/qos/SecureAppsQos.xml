@@ -21,7 +21,7 @@ inability to use the software. -->
               environment variable.
         -->
         <name>RTI_SECURITY_ARTIFACTS_DIR</name>
-        <value>../../system/security/artifacts</value>
+        <value>../../.medtech/local/artifacts</value>
       </element>
       <element>
         <name>RTI_SECURITY_DEPLOYMENT_NAME</name>
@@ -94,7 +94,21 @@ inability to use the software. -->
       </domain_participant_qos>
     </qos_profile>
 
-    <qos_profile name="ManagedLanSecurityConfig" base_name="CommonSecurityConfig">
+    <qos_profile name="ManagedSecurityConfig" base_name="CommonSecurityConfig">
+      <?rti-qos_snippet?>
+      <domain_participant_qos>
+        <property>
+          <value>
+            <element>
+              <name>com.rti.serv.secure.files_poll_interval</name>
+              <value>1</value>
+            </element>
+          </value>
+        </property>
+      </domain_participant_qos>
+    </qos_profile>
+
+    <qos_profile name="ManagedLanSecurityConfig" base_name="ManagedSecurityConfig">
       <?rti-qos_snippet?>
       <domain_participant_qos>
         <property>
@@ -144,7 +158,7 @@ inability to use the software. -->
     </qos_profile>
 
     <!-- "Remote" (WAN) connections for these modules are only on Domain 1. -->
-    <qos_profile name="ManagedWanSecurityConfig" base_name="CommonSecurityConfig">
+    <qos_profile name="ManagedWanSecurityConfig" base_name="ManagedSecurityConfig">
       <?rti-qos_snippet?>
       <domain_participant_qos>
         <property>

@@ -25,7 +25,7 @@ contract.
 
 ### Reusable DDS guidance
 
-These examples use Connext DDS 7.7.0. **DDS concept** describes middleware
+These examples use Connext DDS 7.7.0.2. **DDS concept** describes middleware
 behavior; **Best practice** callouts describe what to carry over when the
 requirements fit; **In this project** explains the choice and where to find
 the working example. The example settings are not production defaults.

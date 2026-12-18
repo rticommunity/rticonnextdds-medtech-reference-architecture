@@ -24,7 +24,7 @@ from tools.medtech import check_connext_install  # noqa: E402
 
 
 def test_python_api_version_is_pinned_exactly():
-    assert check_connext_install.project_python_api_version() == "7.7.0"
+    assert check_connext_install.project_python_api_version() == "7.7.0.2"
 
 
 @pytest.mark.parametrize(
@@ -62,6 +62,19 @@ def test_sdk_and_generator_must_match_python_api_pin():
     assert any("CONNEXT_VERSION=7.6.0" in error for error in errors)
 
 
+def test_sdk_release_and_patch_declarations_must_agree():
+    def check(patch):
+        return check_connext_install.sdk_compatibility_errors(
+            expected_version="7.7.0.2",
+            sdk_version="7.7.0",
+            generator_output="rtiddsgen version 4.7.0.2",
+            declared_versions={"CONNEXT_VERSION": patch, "RTICONNEXTDDS_VERSION": "7.7.0"},
+        )
+
+    assert check("7.7.0.2") == []
+    assert any("CONNEXT_VERSION=7.7.0.1" in error for error in check("7.7.0.1"))
+
+
 def test_unversioned_sdk_path_is_diagnosed(tmp_path):
     with pytest.raises(check_connext_install.PreflightError, match="Cannot determine"):
         check_connext_install.sdk_version_from_home(tmp_path)
@@ -88,6 +101,15 @@ def test_native_inventory_and_build_ids_match_patch(tmp_path):
     _write_native_installation(tmp_path)
     assert check_connext_install.native_version_errors(tmp_path, "test", "7.7.0") == []
     assert check_connext_install.native_version_errors(tmp_path, "test", "7.7.0.0") == []
+
+
+def test_release_dynamic_inventory_matches_installed_patch(tmp_path):
+    library_dir = _write_native_installation(tmp_path, core="7.7.0.2", security="7.7.0.2")
+    inventory = tmp_path / "rti_versions.xml"
+    inventory.write_text(inventory.read_text().replace("-lib>", "-lib-release-dynamic>"))
+    for library in library_dir.glob("*.so"):
+        library.write_bytes(library.read_bytes().replace(b"7.7.0.0", b"7.7.0.2"))
+    assert check_connext_install.native_version_errors(tmp_path, "test", "7.7.0.2") == []
 
 
 def test_native_inventory_mismatch_is_rejected(tmp_path):
@@ -139,7 +161,7 @@ def test_security_version_detection_does_not_hide_api_errors(monkeypatch):
 
 
 def test_sdk_version_must_match_docker_and_ci_declarations():
-    expected = ".".join(check_connext_install.project_python_api_version().split(".")[:3])
+    expected = check_connext_install.project_python_api_version()
     dockerfile = (PROJECT_ROOT / "tests" / "docker" / "Dockerfile").read_text(encoding="utf-8")
     workflow = (PROJECT_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     docker_version = re.search(r"^ARG CONNEXT_VERSION=(\S+)$", dockerfile, re.MULTILINE)

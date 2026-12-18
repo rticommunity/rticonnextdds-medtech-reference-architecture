@@ -242,7 +242,7 @@ def sign_csr(
         days:       Certificate validity period in days.  Ignored when
                     *enddate* is provided.
         startdate:  Certificate ``notBefore`` in ``YYMMDDHHMMSSZ`` format.
-        enddate:    Certificate ``notAfter`` in ``YYMMDDHHMMSSZ`` format.
+        enddate:    Certificate ``notAfter`` in ``[YY]YYMMDDHHMMSSZ`` format.
                     Overrides *days* when set.
         cwd:        Working directory for ``openssl ca``.  Set to the CA
                     directory when the CA config uses ``dir = .``.
@@ -495,6 +495,8 @@ def generate_intermediate_ca(
             out_cert,
         )
         return out_cert
+    _, issuer_expiry = extract_cert_dates(issuer_cert)
+    expiry = min(issuer_expiry, datetime.now(timezone.utc) + timedelta(days=days))
     generate_key(key_path)
     csr = out_cert.with_suffix(".csr")
     generate_csr(key_path, cnf, csr)
@@ -506,7 +508,7 @@ def generate_intermediate_ca(
         out_cert,
         extensions="v3_ca",
         extfile=cnf,
-        days=days,
+        enddate=expiry.strftime("%Y%m%d%H%M%SZ"),
         cwd=issuer_cwd,
     )
     csr.unlink(missing_ok=True)

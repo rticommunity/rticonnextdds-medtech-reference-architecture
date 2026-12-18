@@ -169,7 +169,7 @@ class SecurityProvider:
 
 def local_bundle() -> tuple[Path, str]:
     return (
-        Path(os.environ.get("RTI_SECURITY_ARTIFACTS_DIR", ROOT / "system/security/artifacts")),
+        Path(os.environ.get("RTI_SECURITY_ARTIFACTS_DIR", ROOT / ".medtech/local/artifacts")),
         os.environ.get("RTI_SECURITY_DEPLOYMENT_NAME", "local"),
     )
 

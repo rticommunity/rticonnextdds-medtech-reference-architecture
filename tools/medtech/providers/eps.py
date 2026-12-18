@@ -8,8 +8,8 @@ import re
 from pathlib import Path
 
 PREPARATION = (
-    "Maintainer: configure the Full Security domain and participant templates using docs/EPS.md.",
-    "Edge: run `rticloud login`, then from dedicated agent storage run "
+    "Maintainer: create or select an EPS service and configure templates using docs/EPS.md.",
+    "Edge: authenticate with `rticloud login` or a service account, then keep running "
     "`rticloud edge-sync agent --service <service-id> --domain-tpl-id <domain-template-id> "
     "--participant-tpl-id PatientSensor --deployment-name <name> "
     "--connext-dir <absolute-artifact-root>`.",

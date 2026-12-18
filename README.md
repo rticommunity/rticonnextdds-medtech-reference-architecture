@@ -8,7 +8,7 @@ DDS design choices; it is not production software or a clinical system.
 
 ## Prerequisites
 
-- Install [Connext DDS 7.7.0](https://community.rti.com/static/documentation/connext-dds/7.7.0/doc/manuals/connext_dds_professional/installation_guide/installing.html)
+- Install [Connext DDS 7.7.0.2](https://community.rti.com/static/documentation/connext-dds/7.7.0/doc/manuals/connext_dds_professional/installation_guide/installing.html)
   with the target libraries for your platform and get a valid `rti_license.dat`
   from [RTI Evaluation](https://evaluation.rti.com/) or the [Customer Portal](https://support.rti.com/).
 - Have Git, Python 3.11–3.14 with `venv`, CMake 3.18+, and a C++ compiler.
@@ -157,7 +157,7 @@ against tampering.
 | Provider | Where to use it |
 | --- | --- |
 | [Local OpenSSL](system/security/README.md#generating-security-artifacts) (default) | Modules 01–04; self-signed credentials for a local demo. |
-| [RTI Edge Provisioning Service](docs/EPS.md) (opt-in) | Modules 01–03; agent-managed credentials. Module 01 is qualified end to end; Modules 02–03 still need end-to-end EPS qualification. |
+| [RTI Edge Provisioning Service](docs/EPS.md) (opt-in) | Modules 01–03; agent-managed credentials. Live enrollment and renewal on Connext 7.7.0.2 with `rticloud` 0.6.x still need qualification. |
 
 See the [DDS Security design](system/DDS_DESIGN_GUIDE.md#security) for governance and
 role permissions. The demo does not establish clinical security or compliance.

@@ -7,8 +7,8 @@ Module-specific tests live under each module's own `tests/` directory.
 
 | Requirement | Notes |
 | --- | --- |
-| RTI Connext DDS SDK 7.7.0 | `NDDSHOME` and `CONNEXTDDS_ARCH` must be set (via rtisetenv script) |
-| Python 3.11+ | With locked `rti.connext==7.7.0`, `rti-demo-ui`, and `pytest` installed (in `.venv` or equivalent) |
+| RTI Connext DDS SDK 7.7.0.2 | `NDDSHOME` and `CONNEXTDDS_ARCH` must be set (via rtisetenv script) |
+| Python 3.11+ | With locked `rti.connext==7.7.0.2`, `rti-demo-ui`, and `pytest` installed (in `.venv` or equivalent) |
 | C++ build complete | Run `python medtech.py build` first |
 
 The browser cases in `test_ui_mode.py` are required for a full test run.

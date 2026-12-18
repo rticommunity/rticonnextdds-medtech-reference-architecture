@@ -55,6 +55,7 @@ rti_license.dat
 **/*.crt
 **/*.crl
 **/artifacts/
+**/.connext/
 **/.medtech/
 **/*.pem
 **/*.p7s

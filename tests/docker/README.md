@@ -9,7 +9,7 @@ applications as end-user runtime containers.
 
 | Image | Target | Purpose |
 | --- | --- | --- |
-| `medtech-build` | `build` | Ubuntu 24.04 + Connext SDK 7.7.0 + CMake build of C++ modules |
+| `medtech-build` | `build` | Ubuntu 24.04 + Connext SDK 7.7.0.2 + CMake build of C++ modules |
 | `medtech-test` | `test` | Extends build with Playwright Chromium and its system dependencies for the full pytest suite |
 
 ## Prerequisites

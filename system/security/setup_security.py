@@ -549,7 +549,7 @@ def main():
     parser.add_argument(
         "--artifacts",
         type=Path,
-        default=SECURITY_DIR / "artifacts",
+        default=SECURITY_DIR.parents[1] / ".medtech/local/artifacts",
         help="Runtime bundle directory; publication never overwrites it.",
     )
     parser.add_argument("--deployment", type=deployment_name, default="local")

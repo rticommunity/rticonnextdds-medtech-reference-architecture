@@ -22,8 +22,10 @@ python3 system/security/setup_security.py --stage
 ```
 
 The first command issues credentials from the committed configuration files.
-The second publishes a runtime-only bundle to `system/security/artifacts/`.
-Connext 7.7.0 reads it using explicit `dds.sec.*` paths. The directories
+The second publishes a runtime-only bundle to `.medtech/local/artifacts/`.
+If you staged under `system/security/artifacts/` previously, run `--stage`
+again with the existing issuance workspace. No reissue is needed.
+Connext 7.7.0.2 reads it using explicit `dds.sec.*` paths. The directories
 follow the 7.7.0.1 Full Security layout without enabling that release's
 automatic artifact lookup.
 

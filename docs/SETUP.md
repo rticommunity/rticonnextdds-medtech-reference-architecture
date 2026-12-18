@@ -4,7 +4,7 @@ For the shortest path, use the [Quick start](../README.md#quick-start). This pag
 
 ## Prerequisites
 
-- **RTI Connext DDS SDK 7.7.0** installed and `NDDSHOME` set. The SDK supplies
+- **RTI Connext DDS SDK 7.7.0.2** installed and `NDDSHOME` set. The SDK supplies
   the C++ libraries, IDL/code-generation tools, services, and add-ons; the
   Python API is installed separately from PyPI by the project lock.
   See the [Installation Guide](https://community.rti.com/static/documentation/connext-dds/7.7.0/doc/manuals/connext_dds_professional/installation_guide/installing.html).
@@ -51,11 +51,13 @@ python tools/medtech/check_connext_install.py
 `user` persona includes the Arm simulation and gamepad capabilities. Use
 `--extra arm` instead for the Arm without the gamepad, or omit the extra for
 the base dependencies only. The lock pins the Python distribution
-`rti.connext==7.7.0`, imported in code as `rti.connextdds`; do not install a
+`rti.connext==7.7.0.2`, imported in code as `rti.connextdds`; do not install a
 second API distribution manually. The exact locked sync installs and keeps
 that API. The compatibility preflight checks the Python distribution,
 code generator, and installed Core and Security inventory and library build
-IDs against the same patch (currently 7.7.0.0). It checks the selected
+IDs against the same patch (currently 7.7.0.2). CI and Docker pin this full
+version; RTI package names, the SDK directory and CMake lookup use the
+three-part release (7.7.0). The preflight checks the selected
 installation, not which libraries the runtime loader actually selects; ensure
 the library search paths also point to that installation. The lock does not
 install the Connext SDK, system libraries, compiler, or all build tools.

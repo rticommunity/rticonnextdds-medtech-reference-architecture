@@ -18,9 +18,8 @@ def test_local_runtime_bundle(tmp_path):
     stage = [*base, "--stage", "--artifacts", str(artifacts), "--deployment", "demo"]
 
     subprocess.run(
-        [*base, "--connext-version", "7.7.0", "--strict"],
+        [*base, "--strict"],
         check=True,
-        capture_output=True,
     )
     subprocess.run(stage, check=True, capture_output=True)
     role = artifacts / "0" / "demo" / "PatientSensor"

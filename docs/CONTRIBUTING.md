@@ -26,7 +26,7 @@ contributors working from a fork.
 | Tool | Minimum Version | Notes |
 | --- | --- | --- |
 | Python | 3.11 | Use `python3.11` explicitly if multiple versions are installed |
-| RTI Connext DDS SDK | 7.7.0 | See [README.md](../README.md) for install and license instructions |
+| RTI Connext DDS SDK | 7.7.0.2 | See [README.md](../README.md) for install and license instructions |
 | CMake | 3.18 | Required for C++ module builds and pinned SDK FetchContent integration |
 | Docker | Any recent | Optional; required only for containerised test runs |
 
@@ -55,7 +55,7 @@ After step 3, quality checks run automatically on every `git commit` — you do
 not need to invoke them manually.
 
 The `user`, `dev`, and `maint` extras compose runtime capabilities, tests, and
-maintainer tools respectively. The locked `rti.connext==7.7.0` Python API is
+maintainer tools respectively. The locked `rti.connext==7.7.0.2` Python API is
 installed by `uv sync`; do not install a second API from the SDK. Contributors
 can bootstrap uv through `python -m pip install '.[maint]'` as well; that
 initial pip install is not locked, so follow it with the locked sync above.

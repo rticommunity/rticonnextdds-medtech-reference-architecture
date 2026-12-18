@@ -23,7 +23,7 @@ for source ownership and the [operator run card](docs/OPERATOR.md) for rehearsal
 Use an existing project virtual environment only after checking that its Python
 and declared dependencies are compatible. Otherwise create a worktree-local
 environment and install the declared developer dependencies. Install the
-locked `rti.connext==7.7.0` Python API through uv; do not install a second API
+locked `rti.connext==7.7.0.2` Python API through uv; do not install a second API
 distribution or modify a sibling worktree's environment implicitly.
 
 From the repository root, with the selected Connext environment sourced:
