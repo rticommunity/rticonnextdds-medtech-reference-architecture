@@ -38,7 +38,7 @@ Run these once after cloning the repository.
 
 ```bash
 # 1. Create and activate a Python virtual environment
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
 # 2. Bootstrap uv and install the locked maintainer profile

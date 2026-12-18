@@ -14,6 +14,53 @@ from tools.medtech.providers import eps
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_setup_creates_venv_with_system_site_packages(monkeypatch, tmp_path):
+    venv = tmp_path / ".venv"
+    venv_python = venv / "bin" / "python"
+    commands = []
+
+    def run(command, *, env=None):
+        commands.append(command)
+        if command[1:3] == ["-m", "venv"]:
+            venv_python.parent.mkdir(parents=True)
+            venv_python.touch()
+            (venv / "pyvenv.cfg").write_text(
+                "include-system-site-packages = true\n", encoding="utf-8"
+            )
+
+    monkeypatch.setattr(medtech_cli, "VENV", venv)
+    monkeypatch.setattr(medtech_cli, "VENV_PYTHON", venv_python)
+    monkeypatch.setattr(medtech_cli, "run_command", run)
+    monkeypatch.setattr(medtech_cli.shutil, "which", lambda _: "/usr/bin/uv")
+
+    medtech_cli.setup({"native"})
+
+    assert commands[0][1:4] == ["-m", "venv", "--system-site-packages"]
+    assert "--extra" in commands[1] and "native" in commands[1]
+    assert "include-system-site-packages = true" in (venv / "pyvenv.cfg").read_text()
+
+
+def test_setup_enables_system_site_packages_in_existing_venv(monkeypatch, tmp_path):
+    venv = tmp_path / ".venv"
+    venv_python = venv / "bin" / "python"
+    venv_python.parent.mkdir(parents=True)
+    venv_python.touch()
+    config = venv / "pyvenv.cfg"
+    config.write_text("home = /usr/bin\ninclude-system-site-packages = false\n", encoding="utf-8")
+    commands = []
+
+    monkeypatch.setattr(medtech_cli, "VENV", venv)
+    monkeypatch.setattr(medtech_cli, "VENV_PYTHON", venv_python)
+    monkeypatch.setattr(medtech_cli, "run_command", lambda command, **_: commands.append(command))
+    monkeypatch.setattr(medtech_cli.shutil, "which", lambda _: "/usr/bin/uv")
+
+    medtech_cli.setup(set())
+
+    assert config.read_text() == "home = /usr/bin\ninclude-system-site-packages = true\n"
+    assert len(commands) == 1
+    assert commands[0][0] == "/usr/bin/uv"
+
+
 def test_help_and_scenario_list_need_no_environment():
     env = {k: v for k, v in os.environ.items() if k not in ("NDDSHOME", "CONNEXTDDS_ARCH")}
     for args, text in [(["--help"], "setup"), (["run", "--list-scenarios"], "or-all")]:

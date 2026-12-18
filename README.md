@@ -67,13 +67,12 @@ source "/path/to/connext/resource/scripts/rtisetenv_<arch>.bash"
 export RTI_LICENSE_FILE="/path/to/rti_license.dat"
 git clone https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture.git
 cd rticonnextdds-medtech-reference-architecture
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 ```
 
-For distro Python 3.13 or 3.14, complete the
-[GTK bindings setup](docs/SETUP.md#linux-system-gtk-bindings) before launching.
-For other Python installations, ensure GTK bindings are available or use browser mode.
+For distro Python 3.13 or 3.14, install the GTK bindings described in the
+[setup guide](docs/SETUP.md#linux-system-gtk-bindings) to use native mode.
 
 #### macOS
 
@@ -82,7 +81,7 @@ source "/path/to/connext/resource/scripts/rtisetenv_<arch>.bash"
 export RTI_LICENSE_FILE="/path/to/rti_license.dat"
 git clone https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture.git
 cd rticonnextdds-medtech-reference-architecture
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 source .venv/bin/activate
 ```
 
@@ -98,7 +97,7 @@ call "C:\path\to\connext\resource\scripts\rtisetenv_<arch>.bat"
 set "RTI_LICENSE_FILE=C:\path\to\rti_license.dat"
 git clone https://github.com/rticommunity/rticonnextdds-medtech-reference-architecture.git
 cd rticonnextdds-medtech-reference-architecture
-py -m venv .venv
+py -m venv --system-site-packages .venv
 call .venv\Scripts\activate.bat
 ```
 

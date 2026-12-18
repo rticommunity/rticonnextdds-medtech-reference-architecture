@@ -39,12 +39,17 @@ repository **before** running `up` in native mode.
 ## Explicit environment setup
 
 ```bash
-python3 -m venv .venv
+python3 -m venv --system-site-packages .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 python -m pip install uv==0.13.8
 uv sync --active --locked --no-dev --extra user
 python tools/medtech/check_connext_install.py
 ```
+
+The MedTech CLI creates `.venv` with system site packages visible and applies
+that policy in place to an existing project environment during `setup` and
+`up`. This keeps Python package visibility consistent across browser and native
+UI modes. `run` uses the prepared environment without modifying it.
 
 [`pyproject.toml`](../pyproject.toml) defines capability and persona extras;
 [`uv.lock`](../uv.lock) records resolved dependencies across platforms. The
@@ -105,27 +110,15 @@ redistributing an environment, container, or packaged application.
 
 On Debian/Ubuntu with Python 3.13 or newer, Python native mode also uses the
 distro-provided GTK bindings; pip intentionally does not install PyGObject for
-these Python versions. Install the GTK/WebKit typelibs and create the virtual
-environment with system packages visible:
+these Python versions. Install the GTK/WebKit typelibs:
 
 ```bash
 sudo apt install gir1.2-gtk-3.0 gir1.2-webkit2-4.1 python3-gi
-python3 -m venv --system-site-packages .venv
-source .venv/bin/activate
-python -m pip install uv==0.13.8
-uv sync --active --locked --no-dev --extra user --extra native
-python tools/medtech/check_connext_install.py
 ```
 
-Run the `apt` command from any directory. Run the remaining commands from
-the cloned repository root. If you are using `up`, stop after creating `.venv`;
-`up` installs the locked native dependencies into it. Otherwise, follow the
-rest of the block instead of the standard isolated venv setup above.
-For an existing isolated environment,
-rerun `python3 -m venv --system-site-packages .venv` to expose the system `gi`
-binding. Exact uv synchronization manages the virtual environment and leaves
-distro packages visible through `--system-site-packages`. The interpreter used
-for the venv must match the distro's `python3-gi` build. Verify it with
+The CLI-managed environment includes system packages in both UI modes. The
+interpreter used for the venv must match the distro's `python3-gi` build.
+Verify the bindings with
 `python -c "import gi; gi.require_version('WebKit2', '4.1'); from gi.repository import WebKit2"`;
 system packages may not support a separately installed Python interpreter.
 

@@ -40,11 +40,27 @@ def run_command(command: list[str], *, env: dict[str, str] | None = None) -> Non
     subprocess.run(command, cwd=ROOT, env=env, check=True)
 
 
+def _enable_system_site_packages(config: Path) -> None:
+    lines = config.read_text(encoding="utf-8").splitlines()
+    for index, line in enumerate(lines):
+        key, separator, value = line.partition("=")
+        if separator and key.strip() == "include-system-site-packages":
+            if value.strip().lower() == "true":
+                return
+            lines[index] = "include-system-site-packages = true"
+            break
+    else:
+        lines.append("include-system-site-packages = true")
+    config.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def setup(extras: set[str]) -> None:
     if not VENV_PYTHON.is_file():
-        run_command([sys.executable, "-m", "venv", str(VENV)])
-    if not (VENV / "pyvenv.cfg").is_file():
+        run_command([sys.executable, "-m", "venv", "--system-site-packages", str(VENV)])
+    venv_config = VENV / "pyvenv.cfg"
+    if not venv_config.is_file():
         raise ValueError(f"{VENV} is not a virtual environment.")
+    _enable_system_site_packages(venv_config)
     uv = shutil.which("uv")
     if uv:
         command = [uv]
